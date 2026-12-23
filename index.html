@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>JPSR Reads</title>
+<meta name="claude:search" content="A handwritten reading log laid out on a plain limestone surface: a Currently Reading row, then a section of rated book covers for each year, with sticky notes for dates and short reviews. Choose a star rating to show only those books, pick a well-rated book at random, or open a book to read its note, copy a link to it or leave a note. A scrap of paper opens a What&#39;s Next page for voting on the next book. Swipe between books on a phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable;transition:background .4s;background:#ddd2bc}html:has(.up){overflow:hidden;background:#6e6556}
+body{margin:0;background:#ddd2bc}
+main{position:relative;overflow:hidden;min-height:100vh}
+h1,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+ol{list-style:none;margin:0;padding:0}
+svg{position:absolute;overflow:visible;pointer-events:none}
+li{position:absolute;left:0;top:0;transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+button{all:unset;position:absolute;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bk{position:absolute;inset:0;transform:rotate(var(--r));transition:transform .45s}
+.bk img{position:absolute;inset:0;width:100%;height:100%;display:block;box-shadow:var(--pg)}
+.nt{position:absolute;transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--n));transition:transform .45s;pointer-events:none}
+.nt svg,.tp svg,.scrap svg{inset:0;width:100%;height:100%}
+.tp{position:absolute;pointer-events:none;transform:rotate(var(--t))}
+@media(hover:hover){button:hover~.nt,li:not(.held):hover .nt{transform:translateY(-2px) rotate(calc(var(--n)*.5))}li:not(.held):hover .bk{transform:translateY(-3px) rotate(calc(var(--r)*.5))}}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.held button:focus-visible{outline:none}
+.held{z-index:20}
+.tp{transition:transform .45s}.held .tp{transform:translateY(-32%) rotate(var(--t))}
+.held .bk{transform:rotate(-.6deg)}
+.scrap{position:absolute}
+.up{touch-action:pinch-zoom}
+.set li,li.still,.still .bk,.still .nt,.still .tp{transition:none}
+#dim{position:fixed;inset:0;z-index:10;background:#2a2217;opacity:0;pointer-events:none;transition:opacity .4s}
+.up #dim{opacity:.62;pointer-events:auto;cursor:pointer}
+@media(prefers-reduced-motion:reduce){li,.bk,.nt,#dim{transition:none}}
+[hidden]{display:none!important}
+.fn{position:absolute;pointer-events:none;transform-origin:0 0;transform:translate(var(--fx,0),var(--fy,0)) scale(var(--fs,1)) rotate(var(--f));transition:transform .45s}
+.fn svg,#back svg,#acts svg{inset:0;width:100%;height:100%}
+.still .fn{transition:none}
+button.scrap{inset:auto;transition:translate .2s}
+@media(hover:hover){button.scrap:hover,#back:hover,#acts>*:hover{translate:0 -3px}}
+#back{position:fixed;inset:auto;z-index:5;top:8px;left:50%;width:250px;height:48px;margin-left:-125px;transform:rotate(-.6deg)}
+#acts{position:fixed;z-index:25;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}
+.up #acts{opacity:1;visibility:visible}
+#acts>*{position:relative;inset:auto;flex:0 1 128px;height:44px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.up #acts a:focus-visible,.up #acts button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#link{position:fixed;z-index:26;left:50%;bottom:60px;width:min(340px,92vw);transform:translateX(-50%);font:16px/1.4 sans-serif;padding:10px;border:0;background:#fffdf6;color:#1f1d22}
+#pick{position:fixed;z-index:5;top:8px;left:50%;width:308px;height:52px;margin-left:-154px;transform:rotate(-.6deg)}
+#pick>svg{inset:0;width:100%;height:100%}
+#pick button{inset:auto;top:0;height:52px;border-radius:4px}
+#pick button:focus-visible{outline:2px solid #1f1d22;outline-offset:-3px}
+#pick .s{fill:#fffdf6}#pick .s.full{fill:#f5cf26}
+#ring{opacity:0}#pick.every #ring{opacity:1}
+</style></head><body>
+<main id="desk"><h1>JPSR Reads</h1>
+<div id="pick" class="every" role="group" aria-label="Show books by star rating"></div><p class="sr" id="say" role="status"></p>
+<button type="button" id="back" hidden aria-label="Back to all books"></button>
+<div id="titles"></div><button type="button" class="scrap" id="tonext" aria-label="What's next: vote for the next book"></button><button type="button" class="scrap" id="lucky" aria-label="Random read: a book rated 4 stars or more"></button><ol id="books"></ol><div id="dim"></div>
+<div id="acts"><a id="write" target="_blank" rel="noopener"></a><button type="button" id="copy"></button><button type="button" id="again"></button></div><input id="link" readonly hidden aria-label="Link to this book"></main>
+<svg width="0" height="0" aria-hidden="true"><defs>
+<linearGradient id="sticky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#eec722"/><stop offset=".15" stop-color="#f5d42c"/><stop offset=".72" stop-color="#f8da35"/><stop offset=".93" stop-color="#fde75e"/><stop offset="1" stop-color="#f1d033"/></linearGradient>
+<linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#93c3dd"/><stop offset=".15" stop-color="#a3d0e8"/><stop offset=".9" stop-color="#b9deef"/><stop offset="1" stop-color="#a2cce2"/></linearGradient>
+<linearGradient id="cream" x2="1" y2="1"><stop offset="0" stop-color="#fbf8f0"/><stop offset=".48" stop-color="#f6f2e7"/><stop offset=".5" stop-color="#ebe5d6"/><stop offset=".53" stop-color="#f8f4ea"/><stop offset="1" stop-color="#f1ecdf"/></linearGradient>
+<pattern id="fibre" width="34" height="34" patternUnits="userSpaceOnUse"><image href="paper.png" width="34" height="34" opacity=".45"/></pattern>
+<filter id="s1" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="1.1"/></filter>
+<filter id="s2" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="3.4"/></filter>
+</defs></svg>
+<script src="hand.js"></script>
+<script>
+{
+// cover number, title, author, rating, date read, pages, review. Already in display order.
+// Currently reading: [cover file, title, author, date started, pages, handwriting seed (= cover number)]
+const reading=[
+[31,"When the Going Was Good","Graydon Carter","Dec 22, 2026",432,31],
+[32,"The Secret History","Donna Tartt","Nov 14, 2026",559,32]
+];
+// What's Next: 50 books from the Want to Read shelf, reshuffled on Sundays; books with 2 to 4 votes stay, 5 votes leave. Most votes first: [cover file, title, author, votes so far, cover height / width]
+const upnext=[
+[147,"The Things We Never Say","Elizabeth Strout",0,1.55],
+[184,"It's So Easy","Duff McKagan",0,1.47],
+[172,"Deep Cuts","Holly Brickley",0,1.53],
+[157,"Ghost-Eye","Amitav Ghosh",0,1.51],
+[181,"First Lie Wins","Ashley Elston",0,1.52],
+[180,"The Girls","Emma Cline",0,1.54],
+[188,"The Expatriates","Janice Y.K. Lee",0,1.52],
+[164,"Everybody Matters","Mary Robinson",0,1.53],
+[155,"Diary of a Very Bad Year","Keith Gessen",0,1.51],
+[165,"It's a Privilege Just to Be Here","Emma Sasaki",0,1.51],
+[179,"A Paradise Built in Hell","Rebecca Solnit",0,1.52],
+[150,"Dinners with Ruth","Nina Totenberg",0,1.54],
+[191,"The Art of Gathering","Priya Parker",0,1.52],
+[177,"Dayswork","Chris Bachelder",0,1.51],
+[151,"And Then There Were None","Agatha Christie",0,1.58],
+[176,"What I Know About You","Éric Chacour",0,1.51],
+[174,"My Year of Rest and Relaxation","Ottessa Moshfegh",0,1.56],
+[148,"Nuclear War","Annie Jacobsen",0,1.52],
+[153,"The Age of Innocence","Edith Wharton",0,1.56],
+[186,"The Dawn of Everything","David Graeber",0,1.55],
+[193,"Kochland","Christopher Leonard",0,1.0],
+[178,"Jennie's Boy","Wayne Johnston",0,1.47],
+[154,"Strangers","Belle Burden",0,1.52],
+[195,"The Omnivore's Dilemma","Michael Pollan",0,1.53],
+[169,"Molly","Blake Butler",0,1.44],
+[173,"Sandwich","Catherine Newman",0,1.52],
+[168,"Culpability","Bruce Holsinger",0,1.51],
+[158,"The Autobiography of Gucci Mane","Gucci Mane",0,1.52],
+[149,"Confessions","Catherine Airey",0,1.52],
+[192,"Atomic Habits","James Clear",0,1.52],
+[162,"6:40 to Montreal","Eva Jurczyk",0,1.51],
+[170,"Nash Falls","David Baldacci",0,1.52],
+[187,"11/22/63","Stephen King",0,1.53],
+[190,"Flash Boys","Michael Lewis",0,1.59],
+[159,"Liberty Street","Heather Marshall",0,1.52],
+[167,"Martyr!","Kaveh Akbar",0,1.5],
+[156,"The Will of the Many","James Islington",0,1.5],
+[182,"Barbarians at the Gate","Bryan Burrough",0,1.59],
+[166,"168 Hours","Laura Vanderkam",0,1.52],
+[175,"Cider with Rosie","Laurie Lee",0,1.5],
+[171,"Carrie Soto Is Back","Taylor Jenkins Reid",0,1.53],
+[146,"The Promise","Damon Galgut",0,1.61],
+[189,"Great Expectations","Vinson Cunningham",0,1.5],
+[185,"What We Owe the Future","William MacAskill",0,1.56],
+[183,"Grief Is for People","Sloane Crosley",0,1.46],
+[152,"For a Limited Time Only","Peng Shepherd",0,1.51],
+[161,"Slice the Water","P.P. Wong",0,1.51],
+[194,"The Psychopath Test","Jon Ronson",0,1.51],
+[160,"Demon Copperhead","Barbara Kingsolver",0,1.52],
+[163,"The Nest","Cynthia D'Aprix Sweeney",0,1.47]
+];
+// Friends' notes that Jean-Paul approved: cover file: [[name, note],…]
+const friends={};
+const SITE=/(^|\.)jpstrose\.com$|\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/6N1F3RyCkFWxQ2BTQ5eS9v',FORMS='https://docs.google.com/forms/d/e/';
+const NOTE=FORMS+'1FAIpQLScSOVROpWEzOT_nuSW-FWSBkOx9I8pxGLLKBZyftgqnd1Tlkg/viewform?usp=pp_url&entry.1969611619=';
+const VOTE=FORMS+'1FAIpQLSfRkb6tC7bTFb8A8-o7v71tqDnBoL_JKScxCLYdudKTH3PyQw/viewform?usp=pp_url&entry.240780227=';
+// Read: [cover file, title, author, rating, date read, pages, review, handwriting seed (new books: the cover number), cover height / width (1.51 if left out)]
+// Each year gets its own section, newest first, from the date read. Within a year: highest rating first. No date: the last section, stars only.
+const books=[
+[4,"Cherry Beach","Don Gillmor",5,"Nov 17, 2026",250,"Felt a little more like Julie and Julia than a crime novel",0],
+[26,"Small Things Like These","Claire Keegan",5,"Mar 26, 2026",118,"As good as everyone said it was",1],
+[0,"The Correspondent","Virginia Evans",4.5,"Dec 22, 2026",285,"Usually have a terrible time with books written in the style of letters, but really enjoyed this one. Maybe made even more of an interesting (or introspective?) read because of the time of year (and all of the extra time observing the stubborn 70 somethings in my life)",2],
+[2,"Flesh","David Szalay",4.5,"Dec 10, 2026",368,"At a 50% success rate with Booker prize winners/nominees right now. This one was a resounding success.",3],
+[6,"Switzy","Emma Cline",4.5,"Nov 8, 2026",352,"Went in not knowing what to expect at all. Enjoyed probably isn’t the right word to use, but I thoroughly enjoyed it.",4],
+[16,"She's a Lamb!","Meredith Hambrock",4.5,"Aug 30, 2026",312,"4.5 - a nice ole unreliable narrator and an entertaining look at how people build their psyche",5],
+[17,"What You Are Looking for Is in the Library","Michiko Aoyama",4.5,"Aug 23, 2026",304,"4.5 - perfect feel-good summer read",6],
+[8,"Sucker Punch: Essays","Scaachi Koul",4,"Oct 15, 2026",272,"",7],
+[9,"Doppelganger: A Trip into the Mirror World","Naomi Klein",4,"Oct 14, 2026",416,"Another one that took me much too long to read that I ended up really enjoying.",8],
+[10,"Famesick","Lena Dunham",4,"Oct 8, 2026",288,"Didn’t know much about Lena beyond a bunch of reaction gifs and shocked by how much I enjoyed this.",9],
+[12,"The Song of Achilles","Madeline Miller",4,"Oct 5, 2026",408,"Currently in a very Greek time of my life",10],
+[13,"On the Move: A Life","Oliver Sacks",4,"Sep 30, 2026",397,"A nice meandering memoir… probably shouldn’t have let this one waste on my bedside table for so long",11],
+[19,"Phoebe Berman's Gonna Lose It","Brooke Averick",4,"Jul 26, 2026",304,"First romance novel I’ve read. I see why they’re so fun.",12],
+[20,"Trust","Hernan Diaz",4,"Jul 24, 2026",415,"Liked the concept of this one. Felt like discovering a new nesting doll with each chapter.",13],
+[22,"How to Winter","Kari Leibowitz",4,"Jun 7, 2026",265,"",14],
+[23,"Yesteryear","Caro Claire Burke",4,"May 4, 2026",391,"Had to suspend a lot of disbelief for this one, but ended up really liking it.",15],
+[24,"Long Island Compromise","Taffy Brodesser-Akner",4,"Apr 13, 2026",480,"",16],
+[27,"Pineapple Street","Jenny Jackson",4,"Mar 1, 2026",304,"Good beach read that elicited a lot of eye rolling",17],
+[28,"Bright Young Women","Jessica Knoll",4,"Feb 23, 2026",384,"",18],
+[11,"The Midnight Library","Matt Haig",3.5,"Oct 6, 2026",288,"A nice classic, feel good, airport bookstore book.",19],
+[21,"Babel","R.F. Kuang",3.5,"Jun 27, 2026",544,"3.5 - the commentary on colonialism was a bit pedestrian and saw some of the twists coming but overall well written and a fun read",20],
+[25,"The Five People You Meet in Heaven","Mitch Albom",3.5,"Apr 9, 2026",196,"3.5 - a fun, quick introspective read",21],
+[30,"How to Seal Your Own Fate","Kristen Perrin",3.5,"Feb 5, 2026",320,"3.5 - didn’t really need to happen and a touch more confusing than the first one, but still a fun read.",22],
+[3,"The Mad Wife","Meagan Church",3,"Nov 19, 2026",331,"",23],
+[7,"Fruit Fly","Josh Silver",3,"Oct 18, 2026",372,"You all have to be kidding me with this one",24],
+[15,"This Is How You Lose the Time War","Amal El-Mohtar and Max Gladstone",3,"Sep 22, 2026",209,"Don’t think this concept was for me; took itself a little too seriously",25],
+[18,"Land of Milk and Honey","C Pam Zhang",3,"Aug 9, 2026",240,"Feel like I was meant to come around on the narrator, but found her unlikable and a bit one dimensional to the end",26],
+[29,"Pick a Colour","Souvankham Thammavongsa",3,"Feb 15, 2026",188,"",27],
+[5,"The Penelopiad","Margaret Atwood",2.5,"Nov 8, 2026",198,"I see what she was going for here, but not sure this book really achieved its intended goal",28],
+[14,"The New One","Evie Green",2.5,"Sep 24, 2026",400,"2.5 - an airplane book that did the trick, but basic writing with the twists broadcast from a mile away",29],
+[1,"How to Win Friends & Influence People","Dale Carnegie",2,"Dec 11, 2026",288,"This was more foolish than I expected.",30],
+// 2025
+[34,"The Compound","Aisling Rawle",5,"Dec 20, 2025",292,"Late entry as best book of the year for me.",34,1.52],
+[40,"Glass Houses","Madeline Ashby",5,"Oct 13, 2025",272,"",40,1.55],
+[51,"Tilt","Emma Pattee",5,"Jun 30, 2025",229,"",51,1.51],
+[57,"Circe","Madeline Miller",5,"Jun 2025",393,"",57,1.54],
+[58,"Assembly","Natasha Brown",5,"May 28, 2025",112,"",58,1.4],
+[59,"The Heaven & Earth Grocery Store","James McBride",5,"May 21, 2025",400,"10s across the board",59,1.51],
+[61,"How to Solve Your Own Murder","Kristen Perrin",5,"May 9, 2025",358,"",61,1.51],
+[68,"The Bee Sting","Paul Murray",5,"Mar 31, 2025",658,"",68,1.52],
+[72,"Kill for Me, Kill for You","Steve Cavanagh",5,"Feb 17, 2025",351,"",72,1.51],
+[36,"Memphis","Tara M. Stringfellow",4.5,"Nov 10, 2025",272,"4.5. Jumping of perspectives sometimes made it hard to track characters but liked how it all came together.",36,1.51],
+[33,"Tell Me Everything","Elizabeth Strout",4,"Dec 29, 2025",326,"",33,1.51],
+[35,"The Devil Wears Rothko: Inside the Art Scandal That Rocked the World","Barry Avrich",4,"Nov 29, 2025",240,"",35,1.51],
+[37,"Malibu Rising","Taylor Jenkins Reid",4,"Nov 4, 2025",384,"A lot going on here",37,1.51],
+[41,"The Caesars Palace Coup","Sujeet Indap",4,"Oct 9, 2025",352,"",41,1.49],
+[42,"107 Days","Kamala Harris",4,"Sep 26, 2025",304,"Listened as an audiobook. Laughed out loud a lot. Will leave it there.",42,1.52],
+[43,"Audition","Katie Kitamura",4,"Sep 4, 2025",197,"I don’t truly know what happened here but I liked it",43,1.51],
+[46,"Intermezzo","Sally Rooney",4,"Aug 4, 2025",464,"Exceptionally written. Another bunch of characters who annoyed the hell out of me.",46,1.54],
+[47,"Hello Beautiful","Ann Napolitano",4,"Jul 20, 2025",594,"I’m just very grateful Julia didn’t end up being the main character in the end",47,1.52],
+[50,"The Third Rule of Time Travel","Philip Fracassi",4,"Jul 3, 2025",325,"I think this needs to be my last time travel book for a while",50,1.5],
+[52,"The Giver of Stars","Jojo Moyes",4,"Jun 28, 2025",390,"",52,1.47],
+[55,"Liars","Sarah Manguso",4,"Jun 12, 2025",272,"Wasn’t prepared for how big a role Calgary was going to play in this book",55,1.5],
+[62,"The Boys from Biloxi","John Grisham",4,"May 4, 2025",464,"",62,1.52],
+[66,"Mobility","Lydia Kiesling",4,"Apr 8, 2025",352,"",66,1.55],
+[69,"Catch and Kill","Ronan Farrow",4,"Mar 27, 2025",608,"",69,1.55],
+[70,"The Dream Hotel","Laila Lalami",4,"Mar 14, 2025",515,"",70,1.52],
+[71,"Prophet Song","Paul Lynch",4,"Mar 2, 2025",244,"",71,1.5],
+[73,"Greenlights","Matthew McConaughey",4,"Feb 12, 2025",289,"Can’t wait for this man to be the next jr senator from Texas",73,1.44],
+[75,"The Broker","John Grisham",4,"Jan 31, 2025",422,"",75,1.56],
+[44,"Reputation","Sarah Vaughan",3.5,"Aug 25, 2025",336,"3.5 - a good plane read",44,1.52],
+[45,"We'll Prescribe You a Cat","Syou Ishida",3.5,"Aug 11, 2025",297,"3.5… Fun and easy read. Probably won’t read the whole series",45,1.42],
+[49,"Red Pill","Hari Kunzru",3.5,"Jul 6, 2025",304,"3.5 — brutal start but kinda got there in the end… can’t say I overly enjoyed it but I liked that it was written like a little meander",49,1.46],
+[56,"Dissolution","Nicholas Binge",3.5,"Jun 8, 2025",384,"3.5 - it got there in the end but it’s really hitting you over the head with it to get there",56,1.51],
+[60,"Universality","Natasha Brown",3.5,"May 11, 2025",152,"3.5",60,1.51],
+[39,"Remarkably Bright Creatures","Shelby Van Pelt",3,"Oct 16, 2025",360,"Another book where every character annoyed the hell out of me.",39,1.51],
+[54,"Orbital","Samantha Harvey",3,"Jun 16, 2025",224,"It insists upon itself…",54,1.56],
+[65,"Bewilderment","Richard Powers",3,"Apr 14, 2025",278,"",65,1.52],
+[74,"The Future","Catherine Leroux",2.5,"Feb 4, 2025",304,"2.5. well written but made no sense… what a slog",74,1.57],
+[48,"The Lathe of Heaven","Ursula K. Le Guin",2,"Jul 10, 2025",176,"",48,1.5],
+[53,"Julie Chan Is Dead","Liann Zhang",2,"Jun 24, 2025",320,"",53,1.51],
+[63,"Citizen: My Life After the White House","Bill Clinton",2,"Apr 20, 2025",464,"",63,1.52],
+[64,"The Other Black Girl","Zakiya Dalila Harris",2,"Apr 18, 2025",357,"",64,1.51],
+[67,"Secret Son","Laila Lalami",2,"Apr 2, 2025",291,"",67,1.52],
+[38,"One Night at the Call Center","Chetan Bhagat",1,"Oct 27, 2025",320,"",38,1.54],
+// 2024
+[76,"Before the Coffee Gets Cold","Toshikazu Kawaguchi",5,"Dec 19, 2024",213,"",76,1.52],
+[83,"Open","Andre Agassi",5,"Oct 11, 2024",388,"",83,1.48],
+[85,"Private Equity: A Memoir","Carrie Sun",5,"Jun 16, 2024",352,"",85,1.51],
+[86,"The Other Valley","Scott Alexander Howard",5,"May 3, 2024",290,"",86,1.51],
+[90,"Help Wanted","Adelle Waldman",5,"Mar 24, 2024",288,"Reading this felt like being in a 4th year sociology seminar class (in a good way).",90,1.51],
+[77,"The Situation Room","George Stephanopoulos",4,"Nov 26, 2024",466,"",77,1.51],
+[78,"Yellowface","R.F. Kuang",4,"Nov 10, 2024",319,"",78,1.51],
+[82,"The Elementary Particles","Michel Houellebecq",4,"Oct 19, 2024",272,"",82,1.55],
+[84,"Tomorrow, and Tomorrow, and Tomorrow","Gabrielle Zevin",4,"Jul 13, 2024",399,"Great book. Possibly the most annoying characters ever.",84,1.52],
+[87,"Harlequin Butterfly","Toh EnJoe",4,"Apr 29, 2024",105,"",87,1.53],
+[88,"Ripe","Sarah Rose Etter",4,"Apr 7, 2024",288,"",88,1.54],
+[91,"French Exit","Patrick deWitt",4,"Feb 10, 2024",256,"",91,1.52],
+[80,"Klara and the Sun","Kazuo Ishiguro",3,"Nov 2, 2024",303,"",80,1.52],
+[81,"The Guest","Emma Cline",3,"Oct 20, 2024",304,"Good airplane read. That’s where I’ll leave it.",81,1.52],
+[79,"A Great Country","Shilpi Somaya Gowda",2,"Nov 3, 2024",256,"Same level of analysis as someone in their second year sociology class who just learned about socioeconomic status.",79,1.51],
+[89,"The Telling Room","Michael Paterniti",2,"Mar 30, 2024",349,"Redeemed itself in the last 60 pages. Someone needs to pay for the amount of footnotes in this book.",89,1.52],
+// 2023
+[94,"This Is Your Mind on Plants","Michael Pollan",4,"Feb 21, 2023",288,"",94,1.52],
+[92,"Pure Colour","Sheila Heti",3,"Nov 24, 2023",224,"",92,1.53],
+[93,"Spin: Politics and Marketing in a Divided Age","Clive Veroni",3,"Aug 25, 2023",256,"",93,1.33],
+// no date on Goodreads: by rating, then in Goodreads order
+[95,"Freakonomics","Steven D. Levitt",5,"",268,"",95,1.47],
+[96,"A Power Governments Cannot Suppress","Howard Zinn",5,"",293,"",96,1.57],
+[97,"The Giving Tree","Shel Silverstein",5,"",64,"",97,1.32],
+[98,"1984","George Orwell",5,"",298,"",98,1.49],
+[100,"The Book of Negroes","Lawrence Hill",5,"",512,"",100,1.51],
+[101,"The Book Thief","Markus Zusak",5,"",592,"",101,1.55],
+[102,"The Man Who Mistook His Wife for a Hat","Oliver Sacks",5,"",243,"",102,1.56],
+[103,"Matilda","Roald Dahl",5,"",240,"",103,1.54],
+[105,"The Girl With the Dragon Tattoo","Stieg Larsson",5,"",480,"",105,1.5],
+[107,"Macbeth","William Shakespeare",5,"",249,"",107,1.53],
+[110,"Animal Farm","George Orwell",5,"",141,"",110,1.64],
+[114,"A Tale of Two Cities","Charles Dickens",5,"",489,"",114,1.52],
+[117,"The Lightning Thief","Rick Riordan",5,"",377,"",117,1.56],
+[119,"Man's Search for Meaning","Viktor E. Frankl",5,"",165,"",119,1.62],
+[120,"Shoe Dog","Phil Knight",5,"",400,"",120,1.51],
+[123,"The Alchemist","Paulo Coelho",5,"",182,"",123,1.52],
+[124,"The Girl Who Played with Fire","Stieg Larsson",5,"",503,"",124,1.49],
+[127,"Just Mercy","Bryan Stevenson",5,"",336,"",127,1.51],
+[129,"Between the World and Me","Ta-Nehisi Coates",5,"",152,"",129,1.53],
+[131,"On Tyranny","Timothy Snyder",5,"",127,"",131,1.41],
+[104,"Holes","Louis Sachar",4,"",233,"",104,1.45],
+[106,"Hamlet","William Shakespeare",4,"",289,"",106,1.51],
+[108,"The Tipping Point","Malcolm Gladwell",4,"",301,"",108,1.51],
+[109,"The Little Prince","Antoine de Saint-Exupéry",4,"",96,"",109,1.51],
+[111,"Nudge","Richard H. Thaler",4,"",260,"",111,1.54],
+[112,"The Giver","Lois Lowry",4,"",208,"",112,1.64],
+[113,"The Hunger Games","Suzanne Collins",4,"",374,"",113,1.52],
+[115,"The Catcher in the Rye","J.D. Salinger",4,"",277,"",115,1.61],
+[116,"Angels & Demons","Dan Brown",4,"",736,"",116,1.82],
+[118,"Outliers","Malcolm Gladwell",4,"",309,"",118,1.49],
+[121,"Sag Harbor","Colson Whitehead",4,"",273,"",121,1.52],
+[122,"Harry Potter and the Sorcerer's Stone","J.K. Rowling",4,"",309,"",122,1.5],
+[125,"The Girl Who Kicked the Hornet's Nest","Stieg Larsson",4,"",576,"",125,1.47],
+[128,"We Should All Be Feminists","Chimamanda Ngozi Adichie",4,"",52,"",128,1.43],
+[132,"Paris in Stride","Jessie Kanelos Weiner",4,"",176,"",132,1.41],
+[133,"Uncanny Valley","Anna Wiener",4,"",0,"",133,1.53],
+[99,"The Great Gatsby","F. Scott Fitzgerald",3,"",180,"",99,1.53],
+[126,"Thinking, Fast and Slow","Daniel Kahneman",3,"",499,"",126,1.49],
+[134,"Can You Hear Me Now?","Celina Caesar-Chavannes",3,"",280,"",134,1.5],
+[130,"The Subtle Art of Not Giving a F*ck","Mark Manson",2,"",212,"",130,1.5]
+];
+
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const {wrap,measure,line,ink,clean}=Hand;
+const RED='#b01a1f',BLACK='#1f1d22';
+const words=t=>clean(t).split(/\s+/);
+
+// ---------- paper ----------
+// no review: the lower part of the note has been torn off
+function tornNote(date,i,started){
+  const R=rng(i*977+5),a=(R()-.5)*1.6,f=R()*9,L=36+R()*7+(started?12:0),sl=(R()-.5)*9,edge=[],pale=[];
+  const lx=8+R()*4,ly=19+R()*2,sl2=.03+R()*.09,red=(started?line(['STARTED'],lx,ly-1,9.2,R,{pen:.95,max:82,slant:sl2}):'')+line(words(date),lx,ly+(started?14:0),9.2,R,{pen:.95,max:82,slant:sl2});
+  for(let k=0;k<=70;k++){const t=k/70,x=100-t*100,y=L+sl*(t-.5)+Math.sin(t*5+f)*2+Math.sin(t*17+f*2)*1+Math.sin(t*41+f)*.45+(R()-.5)*1.5;
+    edge.push(x.toFixed(2)+' '+y.toFixed(2));pale.push(x.toFixed(2)+' '+(y-1.5-Math.abs(Math.sin(t*11+f))*1.1-R()*.7).toFixed(2))}
+  const out=`M0 0L100 ${a}L${edge.join('L')}Z`,inn=`M0 0L100 ${a}L${pale.join('L')}Z`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${out}" transform="translate(1.5 3)" fill="#33270f" opacity=".3" filter="url(#s2)"/><path d="${out}" transform="translate(.6 1)" fill="#33270f" opacity=".36" filter="url(#s1)"/><path d="${out}" fill="#fff8cf"/><path d="${inn}" fill="url(#sticky)"/><path d="${out}" fill="url(#fibre)"/>${ink(red,RED)}</svg>`}
+function sticky(date,review,i){
+  if(!review)return tornNote(date,i);
+  const R=rng(i*977+5),a=(R()-.5)*1.6,b=(R()-.5)*1.6,c=1+R()*2.2;
+  const shape=`M0 0L100 ${a}Q${99.4+b} 55 ${100+b} ${98.6-R()}Q52 ${98.5+c} ${b*.6} 100Q${.6+b*.3} 50 0 0Z`;
+  // the same hand every time, but not always the same pen or mood
+  const pen=.8+R()*.22,slant=.02+R()*.1,lm=7+R()*2.5,drift=(R()-.4)*.5;
+  const red=line(words(date),lm+R()*2,16.5+R()*2,8.4,R,{pen:.92,max:84,slant});
+  let h=8.2,L;for(;h>2.6;h-=.1){L=wrap(review,(94-lm)/h);if(L.length*h*1.58<=71)break}
+  const lead=h*(L.length<4?1.85:1.58);
+  const blk=L.map((l,k)=>line(l,lm+k*drift+(R()-.5)*1.8,25+h+k*lead+(R()-.5)*h*.12,h,R,{pen:Math.min(pen,h*.15),max:95-lm,slant})).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 5L99 5 103 ${102+c} 50 ${100+c} -1 ${103+c}Z" fill="#33270f" opacity=".3" filter="url(#s2)"/><path d="M.5 1L100.6 1 101.4 100.4 50 ${100+c*.7} .5 101.3Z" fill="#33270f" opacity=".36" filter="url(#s1)"/><path d="${shape}" fill="url(#sticky)"/><path d="${shape}" fill="url(#fibre)"/>${ink(red,RED)}${ink(blk,BLACK)}</svg>`}
+// friends write on blue: each note, then who it is from
+function friendNote(list,i){
+  const R=rng(i*613+9),a=(R()-.5)*1.6,c=1+R()*2,shape=`M0 0L100 ${a}Q99.6 55 100 98.8Q52 ${98.5+c} .4 100Q.7 50 0 0Z`;
+  let h=9.4,L;for(;h>2.6;h-=.1){L=list.flatMap(([who,t])=>[...wrap(t,85/h).map(w=>[w,0]),[['-',...words(who)],1]]);if(L.length*h*1.55<=84)break}
+  const lead=h*1.55,d=L.map(([w,by],k)=>line(w,by?Math.max(12,92-measure(w)*h):8+(R()-.5)*1.4,8+h+k*lead,h,R,{pen:Math.min(.95,h*.13),max:by?84:87,slant:.1})).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M2 5L99 5 103 ${102+c} 50 ${100+c} -1 ${103+c}Z" fill="#33270f" opacity=".3" filter="url(#s2)"/><path d="${shape}" fill="url(#sky)"/><path d="${shape}" fill="url(#fibre)"/>${ink(d,'#1b2a55')}</svg>`}
+function torn(w,h,R,amp,inset){ // ragged outline: big wander + small fibres
+  const p=[],side=(x0,y0,x1,y1)=>{const n=Math.round(Math.hypot(x1-x0,y1-y0)/1.5),nx=(y1-y0),ny=-(x1-x0),l=Math.hypot(nx,ny),f=R()*9;for(let k=0;k<n;k++){const t=k/n,o=Math.sin(t*5+f)*amp*.9+Math.sin(t*17+f*2)*amp*.45+Math.sin(t*41+f)*amp*.2+(R()-.5)*amp*.75-inset;p.push([(x0+(x1-x0)*t+nx/l*o).toFixed(2),(y0+(y1-y0)*t+ny/l*o).toFixed(2)])}};
+  side(0,3,w,0);side(w,0,w-3,h);side(w-3,h,2,h-4);side(2,h-4,0,3);return 'M'+p.join('L')+'Z'}
+function scrap(name){
+  const pair={now:['CURRENTLY','READING',13,1.75],next:['WHAT\'S','NEXT',17,2.1],tonext:['WHAT\'S','NEXT',17,2.1],lucky:['RANDOM','READ',15.5,1.95]}[name];
+  const W=100,H=78,sd={2026:42,now:77,next:31,tonext:31,lucky:64}[name]||+name||55,out=torn(W,H,rng(sd),1.7,0),inn=torn(W,H,rng(sd),1.7,1.7),R=rng(name=='2026'?8:name=='now'?23:sd+1);
+  const t=pair?line(words(pair[0]),10,34,pair[2],R,{pen:pair[3],max:80,slant:.06})+line(words(pair[1]),11,57,pair[2],R,{pen:pair[3],max:80,slant:.06}):+name?line([name],15,53,22,R,{pen:2.5,slant:.06}):line(['EARLIER'],10,48,16,R,{pen:2,max:80,slant:.06});
+  const go=/tonext|lucky/.test(name)?`<path d="M12 65.5Q44 62 ${name=='lucky'?74:66} 64.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${out}" transform="translate(2.4 4)" fill="#33270f" opacity=".36" filter="url(#s2)"/><path d="${out}" transform="translate(.6 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${out}" fill="#ffffff"/><path d="${inn}" fill="url(#cream)"/><path d="${out}" fill="url(#fibre)"/><path d="M2 63Q40 60 97 64" stroke="#8a7a5a" stroke-opacity=".22" stroke-width=".7" fill="none"/><path d="M2 63.8Q40 60.8 97 64.8" stroke="#fff" stroke-opacity=".7" stroke-width=".7" fill="none"/>${ink(t,BLACK)}${go}</svg>`}
+function tape(label,i){const R=rng(i+300),z=(x,d)=>Array.from({length:7},(_,k)=>`${x+(k%2?d:0)+(R()-.5)} ${d>0?18-k*3:k*3}`).join('L');
+  const o=line(label,6,13.4,8.4,R,{pen:1.2,max:54,slant:.05});
+  return `<svg viewBox="0 0 66 18" aria-hidden="true"><path d="M1 2L66 2 66 19 1 19Z" fill="#33270f" opacity=".36" filter="url(#s1)"/><path d="M${z(0,1.6)}L${z(66,-1.6)}Z" fill="#e9dcb8" fill-opacity=".95"/><path d="M0 0H66V18H0Z" fill="url(#fibre)"/>${ink(o,BLACK)}</svg>`}
+
+// ---------- put everything on the table ----------
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=i=>document.getElementById(i),desk=$('desk'),ol=$('books');
+const all=[...reading.map(([n,t,a,d,p,k])=>({n,t,a,d,k,now:true})),...books.map(([n,t,a,s,d,p,r,k,ar])=>({n,t,a,s,d,r,k,ar})),...[...upnext].sort((a,b)=>b[3]-a[3]).map(([n,t,a,v,ar])=>({n,t,a,v,ar,k:n,next:true}))];
+const groups=[{name:'now',at:[]}];all.forEach((b,i)=>{b.g=b.now?'now':b.next?'next':b.d.slice(-4);let g=groups.find(g=>g.name==b.g);if(!g)groups.push(g={name:b.g,at:[]});g.at.push(i)});
+const J=all.map(({k})=>{const R=rng(k*131+17);return{r:(R()-.5)*5,n:(R()-.5)*9,x:R()-.5,y:R()-.5,s:.95+R()*.05,nx:R(),ny:R(),t:-4+R()*6}});
+ol.innerHTML=all.map(({n,t,a,s,d,r,k,v,now,next},i)=>{
+  const fr=friends[n]||[],votes=v?v+(v==1?' vote':' votes'):'';
+  const stars=s==1?'1 star':s+' stars',say=(next?`Up for a vote: ${t} by ${a}. ${votes||'No votes yet'}.`:now?`Currently reading: ${t} by ${a}. Started ${d}.`:`${t} by ${a}. ${stars}${d?`, read ${d}`:''}. ${r}`)+fr.map(([w,x])=>` Note from ${w}: ${x}`).join('');
+  return `<li style="--r:${J[i].r}deg;--n:${J[i].n}deg;--t:${J[i].t}deg"><div class="bk"><img src="covers/${String(n).padStart(2,'0')}.jpg" alt="" loading="lazy" decoding="async"></div><div class="tp">${now?'':tape(next?words(votes||'VOTE'):[String(s),s==1?'STAR':'STARS'],k)}</div><div class="nt">${now?tornNote(d,k,true):d?sticky(d,r,k):''}</div>${fr.length?`<div class="fn" style="--f:${J[i].r-3}deg">${friendNote(fr,k)}</div>`:''}<button type="button" aria-label="${esc(say)}"></button></li>`}).join('');
+$('titles').innerHTML=groups.map(g=>`<div class="scrap">${scrap(g.name)}</div>`).join('');
+const li=[...ol.children],scraps=[...$('titles').children];let pos=[],held=-1,leaving=null,seen=0,chosen=0,page='books',shown=[];
+const vis=i=>page=='next'?!!all[i].next:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen);
+const doors=[$('tonext'),$('lucky')];doors.forEach(e=>e.innerHTML=scrap(e.id));
+const view=()=>({W:desk.clientWidth,H:document.documentElement.clientHeight});
+function layout(){
+  land();
+  const W=desk.clientWidth,m=Math.max(8,W*.012),iw=W-2*m,c=Math.max(3,Math.round(W/(W<600?125:158))),cw=iw/c,u=cw/1.3,ch=u*1.74;
+  let top=66+u*.12;pos=[];seen=W;ol.classList.add('set');
+  groups.forEach((g,s)=>{
+    const at=g.at.filter(vis),more=g.name=='now'&&page=='books'&&!chosen?doors:[],first=at.length?1:0;scraps[s].hidden=!at.length;g.at.forEach(i=>li[i].hidden=!vis(i));if(g.name=='now')doors.forEach(e=>e.hidden=!more.length);if(!at.length&&!more.length)return;
+    const w=Math.min(cw*.92,u*1.36),h=w*.78;
+    const lay=(e,k,turn)=>Object.assign(e.style,{left:m+k%c*cw+(cw-w)/2+'px',top:top+(k/c|0)*ch+(ch-h)/2-u*.06+'px',width:w+'px',height:h+'px',transform:`rotate(${turn}deg)`});
+    lay(scraps[s],0,[2,-3,1.5,-2,2.5,-1.5][s%6]);more.forEach((e,k)=>lay(e,first+at.length+k,[-2.5,2][k]));
+    at.forEach((i,k)=>{k++;
+      const cx=m+k%c*cw,cy=top+(k/c|0)*ch,b=all[i],e=li[i],j=J[i],ar=b.ar||1.51,note=!!b.d,over=note?Math.min(.46*u,cw-u*1.06):0;
+      let bw=u*j.s,bh=Math.min(bw*ar,u*1.5);if(bw*ar>u*1.56)bw=bh/ar;
+      const free=Math.max(0,cw-u-over),nw=u*.9;
+      const X=cx+free/2+(u*j.s-bw)/2+j.x*free*.5,Y=cy+(ch-u*1.56)/2+(u*1.5-bh)/2+j.y*u*.08;
+      const nl=bw+over-nw-(j.nx*.1)*u,nt=bh-nw+j.ny*.05*u;
+      e.style.width=bw+'px';e.style.height=bh+'px';
+      e.firstChild.style.setProperty('--pg',`0 1px 2px #33270f66,${u*.02}px ${u*.035}px ${u*.06}px #33270f4d,${u*.05}px ${u*.08}px ${u*.18}px #33270f38`);
+      Object.assign(e.querySelector('.nt').style,{width:nw+'px',height:nw+'px',left:nl+'px',top:nt+'px'});
+      Object.assign(e.querySelector('.tp').style,{width:u*.55+'px',height:u*.15+'px',left:-u*.08+'px',top:-u*.1+'px'});
+      const f=e.querySelector('.fn'),fl=-.1*u,ft=bh-nw*.72;if(f)Object.assign(f.style,{width:nw*.62+'px',height:nw*.62+'px',left:fl+'px',top:ft+'px'});
+      pos[i]={X,Y,bw,bh,nl,nt,nw,note,f:!!f,fl,ft};e.style.transform=`translate(${X}px,${Y}px)`});
+    top+=Math.ceil((first+at.length+more.length)/c)*ch+u*.42});
+  desk.style.height=top-u*.3+m+'px';
+  if(held>=0)lift(held);ol.offsetWidth;ol.classList.remove('set')}
+function lift(i,off=0){const {W,H:full}=view(),H=full-54,p=pos[i],e=li[i],wide=W>H*.95,up=p.bw*.17; // the bottom strip holds the buttons
+  const nx=wide?p.bw*.95:p.bw*.12,ny=wide?p.bh*.98-p.nw:p.bh*.88;
+  // a friend's note goes to the left of the book, or under everything on a phone
+  const left=p.f&&wide?p.nw*.95:0,fx=wide?-left:p.bw*.02,fy=wide?p.bh*.05:p.note?ny+p.nw*.92:p.bh*.86;
+  const w=left+(wide&&p.note?nx+p.nw:p.bw),h=wide?p.bh:p.f?fy+p.nw:p.note?ny+p.nw:p.bh;
+  const s=Math.min(W*.92/(w+p.bw*(w>p.bw?.05:.18)),H*.95/(h+p.bh*.06+up),420/p.bw);
+  e.style.setProperty('--dx',nx-p.nl+'px');e.style.setProperty('--dy',ny-p.nt+'px');
+  e.style.setProperty('--fx',fx-p.fl+'px');e.style.setProperty('--fy',fy-p.ft+'px');e.style.setProperty('--fs',1/.62);
+  e.style.transformOrigin='0 0';e.style.transform=`translate(${(W-w*s)/2+left*s+off}px,${scrollY+(H-(h-up)*s)/2}px) scale(${s})`}
+function put(){land();if(held<0)return;const e=li[held],p=pos[held],{H}=view(),y=scrollY;
+  // after moving to a book further down or up, bring its place into view before it goes back
+  if(p.Y<y||p.Y+p.bh>y+H){e.classList.add('still');scrollTo(0,p.Y+p.bh/2-H/2);lift(held);e.offsetWidth;e.classList.remove('still')}
+  e.classList.remove('held');DROP.forEach(v=>e.style.removeProperty(v));e.style.transform=`translate(${p.X}px,${p.Y}px)`;held=-1;luck=false;$('link').hidden=true;desk.classList.remove('up')}
+const next=d=>shown[(shown.indexOf(held)+d+shown.length)%shown.length];
+function pick(i){const was=held;put();if(was===i)return;held=i;li[i].classList.add('held');desk.classList.add('up');lift(i);acts()}
+ol.addEventListener('click',e=>{const l=e.target.closest('li');if(l)pick(li.indexOf(l))});
+$('dim').addEventListener('click',put);
+addEventListener('keydown',e=>{if(held<0)return;if(e.key=='Escape')put();const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){const n=next(d);pick(n);li[n].querySelector('button').focus({preventScroll:true})}});
+// ---------- choose a star rating ----------
+const X0=14,CW=46,strip=$('pick'),counts={};all.forEach(b=>{const v=Math.floor(b.s);if(v)counts[v]=(counts[v]||0)+1});
+{const R=rng(505),out=torn(308,52,rng(91),1.3,1),inn=torn(308,52,rng(91),1.3,2.4);
+  const star=k=>{const cx=X0+CW*(k+.5),cy=26.5+(R()-.5)*2,tilt=(R()-.5)*.24-Math.PI/2,p=[];for(let a=0;a<10;a++){const r=(a%2?7.6:17)+(R()-.5)*1.5,t=tilt+a*Math.PI/5;p.push((cx+Math.cos(t)*r).toFixed(1)+' '+(cy+Math.sin(t)*r).toFixed(1))}
+    return `<path class="s" d="M${p.join('L')}Z" stroke="${BLACK}" stroke-width="1.7" stroke-linejoin="round"/>`};
+  // each star also takes in its half rating: 4 shows 4 and 4.5
+  const span=v=>v==5?'5 stars':`${v} and ${v}.5 stars`,spots=[1,2,3,4,5].filter(v=>counts[v]).map(v=>
+    `<button type="button" data-v="${v}" aria-pressed="false" aria-label="${span(v)}, ${counts[v]} book${counts[v]==1?'':'s'}" style="left:${X0+CW*(v-1)}px;width:${CW}px"></button>`).join('');
+  strip.innerHTML=`<svg viewBox="0 0 308 52" aria-hidden="true"><path d="${out}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${out}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${out}" fill="#fff"/><path d="${inn}" fill="url(#cream)"/><path d="${out}" fill="url(#fibre)"/>${[0,1,2,3,4].map(star).join('')}${ink(line(['ALL'],256,33,14,R,{pen:1.8,max:40,slant:.06}),BLACK)}<path id="ring" d="M254 40.5Q272 37.5 294 39.6" stroke="${RED}" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>${spots}<button type="button" data-v="0" aria-pressed="true" aria-label="All books" style="left:${X0+CW*5}px;width:62px"></button>`}
+const paint=v=>strip.querySelectorAll('.s').forEach((e,k)=>e.setAttribute('class','s'+(v>k?' full':'')));
+function choose(v){put();chosen=v==chosen?0:v;
+  strip.classList.toggle('every',!chosen);strip.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==chosen));paint(chosen);
+  scrollTo(0,0);shown=all.map((_,i)=>i).filter(vis);layout();$('say').textContent=chosen?`Showing ${shown.length} book${shown.length==1?'':'s'} with ${chosen==5?'5':`${chosen} or ${chosen}.5`} stars`:'Showing all books'}
+strip.addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.v)});
+if(matchMedia('(hover:hover)').matches){strip.addEventListener('mouseover',e=>{const b=e.target.closest('button');paint(b&&+b.dataset.v||chosen)});strip.addEventListener('mouseleave',()=>paint(chosen))}
+// ---------- links, notes, votes and the What's Next page ----------
+let luck=false,last=-1;
+const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f']/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),slugs=all.map(b=>slug(b.t));
+const label=(e,t,i)=>{const R=rng(i*71+3),o=torn(128,44,rng(i+400),1.2,1.2);e.setAttribute('aria-label',t);
+  e.innerHTML=`<svg viewBox="0 0 128 44" aria-hidden="true"><path d="${o}" transform="translate(1 2)" fill="#000" opacity=".35" filter="url(#s1)"/><path d="${o}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>${ink(line(words(t),12,27,10.5,R,{pen:1.35,max:104,slant:.06}),BLACK)}</svg>`};
+label($('again'),'Pick again',3);
+{const o=torn(250,48,rng(93),1.3,1);$('back').innerHTML=`<svg viewBox="0 0 250 48" aria-hidden="true"><path d="${o}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${o}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${o}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>${ink(line(words('BACK TO ALL BOOKS'),20,29,13,rng(12),{pen:1.7,max:208,slant:.06}),BLACK)}<path d="M22 37.5Q115 34 212 36.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`}
+function acts(){const b=all[held],w=$('write');w.href=(b.next?VOTE:NOTE)+encodeURIComponent(`${b.t} by ${b.a}`);
+  label(w,b.next?'Vote for this':'Leave a note',1);label($('copy'),'Copy link',2);$('again').hidden=!luck;$('link').hidden=true}
+$('copy').addEventListener('click',async()=>{const u=SITE+'#'+slugs[held],i=$('link');
+  try{await navigator.clipboard.writeText(u);label($('copy'),'Copied',2);$('say').textContent='Link copied'}
+  catch{i.value=u;i.hidden=false;i.focus();i.select()}});
+function lucky(){const good=all.map((_,i)=>i).filter(i=>all[i].s>=4&&i!=last);last=good[Math.random()*good.length|0];pick(last);luck=true;acts()}
+$('lucky').addEventListener('click',lucky);$('again').addEventListener('click',lucky);
+function turn(p){page=p;const n=p=='next';strip.hidden=n;$('back').hidden=!n;choose(0);$('say').textContent=n?"What's next: choose a book to vote for it":''}
+function route(){const h=location.hash.slice(1),i=slugs.indexOf(h);turn(h=='whats-next'||i>=0&&all[i].next?'next':'books');if(i>=0)pick(i)}
+$('tonext').addEventListener('click',()=>{location.hash='whats-next'});
+$('back').addEventListener('click',()=>{if(location.hash=='#books')route();else location.hash='books'});
+addEventListener('hashchange',route);
+// swipe between books on a touch screen, while one is picked up
+let from=null,drag=0,swiped=0;
+const DROP=['--dx','--dy','--fx','--fy','--fs'];
+function land(){if(!leaving)return;const{e,p,t}=leaving;leaving=null;clearTimeout(t);e.classList.add('still');e.classList.remove('held');DROP.forEach(v=>e.style.removeProperty(v));e.style.transform=`translate(${p.X}px,${p.Y}px)`;e.offsetWidth;e.classList.remove('still')}
+function swipe(d){if(shown.length<2)return settle();land();const W=desk.clientWidth*1.15,was=held,e=li[was];held=next(d);const n=li[held];acts();
+  n.classList.add('still','held');lift(held,d*W);n.offsetWidth;n.classList.remove('still');
+  e.classList.remove('still');lift(was,-d*W);lift(held);leaving={e,p:pos[was],t:setTimeout(land,460)}}
+desk.addEventListener('touchstart',e=>{from=held>=0&&e.touches.length==1?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,on:false}:(from?.on&&settle(),null);drag=0},{passive:true});
+desk.addEventListener('touchmove',e=>{if(held>=0&&e.touches.length==1&&e.cancelable)e.preventDefault();if(!from||held<0)return;const x=e.touches[0].clientX-from.x,y=e.touches[0].clientY-from.y;
+  if(!from.on){if(Math.hypot(x,y)<8)return;if(Math.abs(x)<Math.abs(y)){from=null;return}from.on=true;land();li[held].classList.add('still')}
+  if(e.cancelable)e.preventDefault();drag=x;lift(held,x)},{passive:false});
+const settle=()=>{if(held<0)return;li[held].classList.remove('still');lift(held)};
+desk.addEventListener('touchend',e=>{if(!from?.on){from=null;return}const quick=Math.abs(drag)/Math.max(1,e.timeStamp-from.t)>.35;from=null;swiped=e.timeStamp;
+  if(Math.abs(drag)>desk.clientWidth*.22||quick&&Math.abs(drag)>24)swipe(drag<0?1:-1);else settle()});
+desk.addEventListener('touchcancel',()=>{if(from?.on)settle();from=null});
+desk.addEventListener('click',e=>{if(swiped&&e.timeStamp-swiped<350){e.stopPropagation();e.preventDefault()}},true);
+new ResizeObserver(()=>{if(desk.clientWidth!=seen)layout()}).observe(desk);addEventListener('resize',()=>{if(held>=0)lift(held)});route();
+}
+</script></body></html>
