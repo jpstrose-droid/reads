@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>JPSR Reads</title>
-<meta name="claude:search" content="A handwritten reading log laid out on a plain limestone surface: a Currently Reading row, then a section of rated book covers for each year, with sticky notes for dates and short reviews. Choose a star rating to show only those books, pick a well-rated book at random, or open a book to read its note, copy a link to it or leave a note. A scrap of paper opens a What&#39;s Next page for voting on the next book. Swipe between books on a phone.">
+<meta name="claude:search" content="A handwritten reading log laid out on a plain limestone surface: a Currently Reading row, then a section of rated book covers for each year, with sticky notes for dates and short reviews. Choose a star rating to show only those books, pick a well-rated book at random, or open a book to read its note, copy a link to it or leave a note. Scraps of paper open a form to suggest a book and a What&#39;s Next page for voting on the next book. Swipe between books on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light}
@@ -35,8 +35,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .fn{position:absolute;pointer-events:none;transform-origin:0 0;transform:translate(var(--fx,0),var(--fy,0)) scale(var(--fs,1)) rotate(var(--f));transition:transform .45s}
 .fn svg,#back svg,#acts svg{inset:0;width:100%;height:100%}
 .still .fn{transition:none}
-button.scrap{inset:auto;transition:translate .2s}
-@media(hover:hover){button.scrap:hover,#back:hover,#acts>*:hover{translate:0 -3px}}
+button.scrap{inset:auto}button.scrap,a.scrap{transition:translate .2s}a.scrap{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}a.scrap:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(hover:hover){button.scrap:hover,a.scrap:hover,#back:hover,#acts>*:hover{translate:0 -3px}}
 #back{position:fixed;inset:auto;z-index:5;top:8px;left:50%;width:250px;height:48px;margin-left:-125px;transform:rotate(-.6deg)}
 #acts{position:fixed;z-index:25;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}
 .up #acts{opacity:1;visibility:visible}
@@ -53,7 +53,7 @@ button.scrap{inset:auto;transition:translate .2s}
 <main id="desk"><h1>JPSR Reads</h1>
 <div id="pick" class="every" role="group" aria-label="Show books by star rating"></div><p class="sr" id="say" role="status"></p>
 <button type="button" id="back" hidden aria-label="Back to all books"></button>
-<div id="titles"></div><button type="button" class="scrap" id="tonext" aria-label="What's next: vote for the next book"></button><button type="button" class="scrap" id="lucky" aria-label="Random read: a book rated 4 stars or more"></button><ol id="books"></ol><div id="dim"></div>
+<div id="titles"></div><button type="button" class="scrap" id="tonext" aria-label="What's next: vote for the next book"></button><button type="button" class="scrap" id="lucky" aria-label="Random read: a book rated 4 stars or more"></button><a class="scrap" id="suggest" target="_blank" rel="noopener" aria-label="Suggest a book: opens a short form"></a><ol id="books"></ol><div id="dim"></div>
 <div id="acts"><a id="write" target="_blank" rel="noopener"></a><button type="button" id="copy"></button><button type="button" id="again"></button></div><input id="link" readonly hidden aria-label="Link to this book"></main>
 <svg width="0" height="0" aria-hidden="true"><defs>
 <linearGradient id="sticky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#eec722"/><stop offset=".15" stop-color="#f5d42c"/><stop offset=".72" stop-color="#f8da35"/><stop offset=".93" stop-color="#fde75e"/><stop offset="1" stop-color="#f1d033"/></linearGradient>
@@ -129,6 +129,7 @@ const upnext=[
 const friends={};
 const SITE=/(^|\.)jpstrose\.com$|\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/6N1F3RyCkFWxQ2BTQ5eS9v',FORMS='https://docs.google.com/forms/d/e/';
 const NOTE=FORMS+'1FAIpQLScSOVROpWEzOT_nuSW-FWSBkOx9I8pxGLLKBZyftgqnd1Tlkg/viewform?usp=pp_url&entry.1969611619=';
+const SUGGEST=FORMS+'1FAIpQLScUXtpZ8tW7hR0gs4J4_oIDW6eVAaMbZDNA3cTQsZ4hypFu7w/viewform';
 const VOTE=FORMS+'1FAIpQLSfRkb6tC7bTFb8A8-o7v71tqDnBoL_JKScxCLYdudKTH3PyQw/viewform?usp=pp_url&entry.240780227=';
 // Read: [cover file, title, author, rating, date read, pages, review, handwriting seed (new books: the cover number), cover height / width (1.51 if left out)]
 // Each year gets its own section, newest first, from the date read. Within a year: highest rating first. No date: the last section, stars only.
@@ -307,10 +308,10 @@ function torn(w,h,R,amp,inset){ // ragged outline: big wander + small fibres
   const p=[],side=(x0,y0,x1,y1)=>{const n=Math.round(Math.hypot(x1-x0,y1-y0)/1.5),nx=(y1-y0),ny=-(x1-x0),l=Math.hypot(nx,ny),f=R()*9;for(let k=0;k<n;k++){const t=k/n,o=Math.sin(t*5+f)*amp*.9+Math.sin(t*17+f*2)*amp*.45+Math.sin(t*41+f)*amp*.2+(R()-.5)*amp*.75-inset;p.push([(x0+(x1-x0)*t+nx/l*o).toFixed(2),(y0+(y1-y0)*t+ny/l*o).toFixed(2)])}};
   side(0,3,w,0);side(w,0,w-3,h);side(w-3,h,2,h-4);side(2,h-4,0,3);return 'M'+p.join('L')+'Z'}
 function scrap(name){
-  const pair={now:['CURRENTLY','READING',13,1.75],next:['WHAT\'S','NEXT',17,2.1],tonext:['WHAT\'S','NEXT',17,2.1],lucky:['RANDOM','READ',15.5,1.95]}[name];
-  const W=100,H=78,sd={2026:42,now:77,next:31,tonext:31,lucky:64}[name]||+name||55,out=torn(W,H,rng(sd),1.7,0),inn=torn(W,H,rng(sd),1.7,1.7),R=rng(name=='2026'?8:name=='now'?23:sd+1);
+  const pair={now:['CURRENTLY','READING',13,1.75],next:['WHAT\'S','NEXT',17,2.1],tonext:['WHAT\'S','NEXT',17,2.1],lucky:['RANDOM','READ',15.5,1.95],suggest:['SUGGEST','A BOOK',13.2,1.75]}[name];
+  const W=100,H=78,sd={2026:42,now:77,next:31,tonext:31,lucky:64,suggest:87}[name]||+name||55,out=torn(W,H,rng(sd),1.7,0),inn=torn(W,H,rng(sd),1.7,1.7),R=rng(name=='2026'?8:name=='now'?23:sd+1);
   const t=pair?line(words(pair[0]),10,34,pair[2],R,{pen:pair[3],max:80,slant:.06})+line(words(pair[1]),11,57,pair[2],R,{pen:pair[3],max:80,slant:.06}):+name?line([name],15,53,22,R,{pen:2.5,slant:.06}):line(['EARLIER'],10,48,16,R,{pen:2,max:80,slant:.06});
-  const go=/tonext|lucky/.test(name)?`<path d="M12 65.5Q44 62 ${name=='lucky'?74:66} 64.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/>`:'';
+  const go=/tonext|lucky|suggest/.test(name)?`<path d="M12 65.5Q44 62 ${name=='tonext'?66:name=='lucky'?74:72} 64.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/>`:'';
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${out}" transform="translate(2.4 4)" fill="#33270f" opacity=".36" filter="url(#s2)"/><path d="${out}" transform="translate(.6 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${out}" fill="#ffffff"/><path d="${inn}" fill="url(#cream)"/><path d="${out}" fill="url(#fibre)"/><path d="M2 63Q40 60 97 64" stroke="#8a7a5a" stroke-opacity=".22" stroke-width=".7" fill="none"/><path d="M2 63.8Q40 60.8 97 64.8" stroke="#fff" stroke-opacity=".7" stroke-width=".7" fill="none"/>${ink(t,BLACK)}${go}</svg>`}
 function tape(label,i){const R=rng(i+300),z=(x,d)=>Array.from({length:7},(_,k)=>`${x+(k%2?d:0)+(R()-.5)} ${d>0?18-k*3:k*3}`).join('L');
   const o=line(label,6,13.4,8.4,R,{pen:1.2,max:54,slant:.05});
@@ -329,7 +330,7 @@ ol.innerHTML=all.map(({n,t,a,s,d,r,k,v,now,next},i)=>{
 $('titles').innerHTML=groups.map(g=>`<div class="scrap">${scrap(g.name)}</div>`).join('');
 const li=[...ol.children],scraps=[...$('titles').children];let pos=[],held=-1,leaving=null,seen=0,chosen=0,page='books',shown=[];
 const vis=i=>page=='next'?!!all[i].next:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen);
-const doors=[$('tonext'),$('lucky')];doors.forEach(e=>e.innerHTML=scrap(e.id));
+const doors=[$('tonext'),$('lucky'),$('suggest')];doors.forEach(e=>e.innerHTML=scrap(e.id));
 const view=()=>({W:desk.clientWidth,H:document.documentElement.clientHeight});
 function layout(){
   land();
@@ -339,7 +340,7 @@ function layout(){
     const at=g.at.filter(vis),more=g.name=='now'&&page=='books'&&!chosen?doors:[],first=at.length?1:0;scraps[s].hidden=!at.length;g.at.forEach(i=>li[i].hidden=!vis(i));if(g.name=='now')doors.forEach(e=>e.hidden=!more.length);if(!at.length&&!more.length)return;
     const w=Math.min(cw*.92,u*1.36),h=w*.78;
     const lay=(e,k,turn)=>Object.assign(e.style,{left:m+k%c*cw+(cw-w)/2+'px',top:top+(k/c|0)*ch+(ch-h)/2-u*.06+'px',width:w+'px',height:h+'px',transform:`rotate(${turn}deg)`});
-    lay(scraps[s],0,[2,-3,1.5,-2,2.5,-1.5][s%6]);more.forEach((e,k)=>lay(e,first+at.length+k,[-2.5,2][k]));
+    lay(scraps[s],0,[2,-3,1.5,-2,2.5,-1.5][s%6]);more.forEach((e,k)=>lay(e,first+at.length+k,[-2.5,2,-1.5][k]));
     at.forEach((i,k)=>{k++;
       const cx=m+k%c*cw,cy=top+(k/c|0)*ch,b=all[i],e=li[i],j=J[i],ar=b.ar||1.51,note=!!b.d,over=note?Math.min(.46*u,cw-u*1.06):0;
       let bw=u*j.s,bh=Math.min(bw*ar,u*1.5);if(bw*ar>u*1.56)bw=bh/ar;
@@ -401,7 +402,7 @@ $('copy').addEventListener('click',async()=>{const u=SITE+'#'+slugs[held],i=$('l
   try{await navigator.clipboard.writeText(u);label($('copy'),'Copied',2);$('say').textContent='Link copied'}
   catch{i.value=u;i.hidden=false;i.focus();i.select()}});
 function lucky(){const good=all.map((_,i)=>i).filter(i=>all[i].s>=4&&i!=last);last=good[Math.random()*good.length|0];pick(last);luck=true;acts()}
-$('lucky').addEventListener('click',lucky);$('again').addEventListener('click',lucky);
+$('suggest').href=SUGGEST;$('lucky').addEventListener('click',lucky);$('again').addEventListener('click',lucky);
 function turn(p){page=p;const n=p=='next';strip.hidden=n;$('back').hidden=!n;choose(0);$('say').textContent=n?"What's next: choose a book to vote for it":''}
 function route(){const h=location.hash.slice(1),i=slugs.indexOf(h);turn(h=='whats-next'||i>=0&&all[i].next?'next':'books');if(i>=0)pick(i)}
 $('tonext').addEventListener('click',()=>{location.hash='whats-next'});
