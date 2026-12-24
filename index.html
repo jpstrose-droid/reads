@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>JPSR Reads</title>
-<meta name="claude:search" content="A handwritten reading log laid out on a plain limestone surface: a Currently Reading row, then a section of rated book covers for each year, with sticky notes for dates and short reviews. Choose a star rating to show only those books, pick a well-rated book at random, or open a book to read its note, copy a link to it or leave a note. Scraps of paper open a form to suggest a book and a What&#39;s Next page for voting on the next book. Swipe between books on a phone.">
+<meta name="claude:search" content="A handwritten reading log laid out on a plain limestone surface: a Currently Reading row, then a section of rated book covers for each year, with sticky notes for dates and short reviews. Search by title or author, choose a star rating to show only those books, pick a well-rated book at random, or open a book to read its note, copy a link to it or leave a note. Scraps of paper open a form to suggest a book and a What&#39;s Next page for voting on the next book. Swipe between books on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light}
@@ -36,14 +36,25 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .fn svg,#back svg,#acts svg{inset:0;width:100%;height:100%}
 .still .fn{transition:none}
 button.scrap{inset:auto}button.scrap,a.scrap{transition:translate .2s}a.scrap{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}a.scrap:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(hover:hover){button.scrap:hover,a.scrap:hover,#back:hover,#acts>*:hover{translate:0 -3px}}
+@media(hover:hover){button.scrap:hover,a.scrap:hover,#back:hover,#find:hover,#acts>*:hover{translate:0 -3px}}
 #back{position:fixed;inset:auto;z-index:5;top:8px;left:50%;width:250px;height:48px;margin-left:-125px;transform:rotate(-.6deg)}
 #acts{position:fixed;z-index:25;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}
 .up #acts{opacity:1;visibility:visible}
 #acts>*{position:relative;inset:auto;flex:0 1 128px;height:44px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .up #acts a:focus-visible,.up #acts button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #link{position:fixed;z-index:26;left:50%;bottom:60px;width:min(340px,92vw);transform:translateX(-50%);font:16px/1.4 sans-serif;padding:10px;border:0;background:#fffdf6;color:#1f1d22}
-#pick{position:fixed;z-index:5;top:8px;left:50%;width:308px;height:52px;margin-left:-154px;transform:rotate(-.6deg)}
+#pick,#find,#seek{position:fixed;z-index:5;top:8px;height:52px;transform-origin:0 0;transform:scale(var(--k,1)) rotate(-.6deg)}
+#pick{left:calc(50% - 183px*var(--k,1));width:308px}
+#find{inset:auto;top:8px;left:calc(50% + 129px*var(--k,1));width:54px;transition:translate .2s}
+#seek{left:calc(50% - 183px*var(--k,1));width:366px}
+#find svg,#seek>svg{inset:0;width:100%;height:100%}
+#seek input{all:unset;position:absolute;left:50px;top:0;width:262px;height:52px;font:16px/52px sans-serif;color:transparent;caret-color:transparent;cursor:text}
+#seek input::selection{background:#f5cf2666}
+#seek input::-webkit-search-cancel-button{display:none}
+#seek button{inset:auto;right:0;top:0;width:50px;height:52px;border-radius:4px}
+#seek button:focus-visible{outline:2px solid #1f1d22;outline-offset:-3px}
+#bar{opacity:0}#seek input:focus~svg #bar{animation:blink 1.1s steps(1) infinite}@keyframes blink{0%{opacity:1}55%{opacity:0}}
+#none{position:absolute;left:50%;top:96px;width:260px;height:110px;margin-left:-130px;transform:rotate(1.2deg)}
 #pick>svg{inset:0;width:100%;height:100%}
 #pick button{inset:auto;top:0;height:52px;border-radius:4px}
 #pick button:focus-visible{outline:2px solid #1f1d22;outline-offset:-3px}
@@ -51,7 +62,9 @@ button.scrap{inset:auto}button.scrap,a.scrap{transition:translate .2s}a.scrap{di
 #ring{opacity:0}#pick.every #ring{opacity:1}
 </style></head><body>
 <main id="desk"><h1>JPSR Reads</h1>
-<div id="pick" class="every" role="group" aria-label="Show books by star rating"></div><p class="sr" id="say" role="status"></p>
+<div id="pick" class="every" role="group" aria-label="Show books by star rating"></div><button type="button" id="find" aria-label="Search the books"></button>
+<div id="seek" role="search" hidden><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Search by title or author"><button type="button" id="shut" aria-label="Close search"></button></div>
+<p class="sr" id="say" role="status"></p><div class="scrap" id="none" hidden></div>
 <button type="button" id="back" hidden aria-label="Back to all books"></button>
 <div id="titles"></div><button type="button" class="scrap" id="tonext" aria-label="What's next: vote for the next book"></button><button type="button" class="scrap" id="lucky" aria-label="Random read: a book rated 4 stars or more"></button><a class="scrap" id="suggest" target="_blank" rel="noopener" aria-label="Suggest a book: opens a short form"></a><ol id="books"></ol><div id="dim"></div>
 <div id="acts"><a id="write" target="_blank" rel="noopener"></a><button type="button" id="copy"></button><button type="button" id="again"></button></div><input id="link" readonly hidden aria-label="Link to this book"></main>
@@ -329,15 +342,19 @@ ol.innerHTML=all.map(({n,t,a,s,d,r,k,v,now,next},i)=>{
   return `<li style="--r:${J[i].r}deg;--n:${J[i].n}deg;--t:${J[i].t}deg"><div class="bk"><img src="covers/${String(n).padStart(2,'0')}.jpg" alt="" loading="lazy" decoding="async"></div><div class="tp">${now?'':tape(next?words(votes||'VOTE'):[String(s),s==1?'STAR':'STARS'],k)}</div><div class="nt">${now?tornNote(d,k,true):d?sticky(d,r,k):''}</div>${fr.length?`<div class="fn" style="--f:${J[i].r-3}deg">${friendNote(fr,k)}</div>`:''}<button type="button" aria-label="${esc(say)}"></button></li>`}).join('');
 $('titles').innerHTML=groups.map(g=>`<div class="scrap">${scrap(g.name)}</div>`).join('');
 const li=[...ol.children],scraps=[...$('titles').children];let pos=[],held=-1,leaving=null,seen=0,chosen=0,page='books',shown=[];
-const vis=i=>page=='next'?!!all[i].next:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen);
+// search: every typed word must start a word of the title or author; accents, dots and apostrophes don't matter
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/&/g,' and '),spaced=t=>plain(t).replace(/[^a-z0-9]+/g,' ');
+all.forEach(b=>{const t=b.t+' '+b.a;b.hay=` ${spaced(t)} ${plain(t).replace(/[^a-z0-9 ]+/g,'')}`});
+let query=[];
+const vis=i=>page=='next'?!!all[i].next:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen)&&query.every(w=>all[i].hay.includes(' '+w));
 const doors=[$('tonext'),$('lucky'),$('suggest')];doors.forEach(e=>e.innerHTML=scrap(e.id));
 const view=()=>({W:desk.clientWidth,H:document.documentElement.clientHeight});
 function layout(){
   land();
-  const W=desk.clientWidth,m=Math.max(8,W*.012),iw=W-2*m,c=Math.max(3,Math.round(W/(W<600?125:158))),cw=iw/c,u=cw/1.3,ch=u*1.74;
+  const W=desk.clientWidth;desk.style.setProperty('--k',Math.min(1,(W-10)/366));const m=Math.max(8,W*.012),iw=W-2*m,c=Math.max(3,Math.round(W/(W<600?125:158))),cw=iw/c,u=cw/1.3,ch=u*1.74;
   let top=66+u*.12;pos=[];seen=W;ol.classList.add('set');
   groups.forEach((g,s)=>{
-    const at=g.at.filter(vis),more=g.name=='now'&&page=='books'&&!chosen?doors:[],first=at.length?1:0;scraps[s].hidden=!at.length;g.at.forEach(i=>li[i].hidden=!vis(i));if(g.name=='now')doors.forEach(e=>e.hidden=!more.length);if(!at.length&&!more.length)return;
+    const at=g.at.filter(vis),more=g.name=='now'&&page=='books'&&!chosen&&!query.length?doors:[],first=at.length?1:0;scraps[s].hidden=!at.length;g.at.forEach(i=>li[i].hidden=!vis(i));if(g.name=='now')doors.forEach(e=>e.hidden=!more.length);if(!at.length&&!more.length)return;
     const w=Math.min(cw*.92,u*1.36),h=w*.78;
     const lay=(e,k,turn)=>Object.assign(e.style,{left:m+k%c*cw+(cw-w)/2+'px',top:top+(k/c|0)*ch+(ch-h)/2-u*.06+'px',width:w+'px',height:h+'px',transform:`rotate(${turn}deg)`});
     lay(scraps[s],0,[2,-3,1.5,-2,2.5,-1.5][s%6]);more.forEach((e,k)=>lay(e,first+at.length+k,[-2.5,2,-1.5][k]));
@@ -370,10 +387,10 @@ function put(){land();if(held<0)return;const e=li[held],p=pos[held],{H}=view(),y
   if(p.Y<y||p.Y+p.bh>y+H){e.classList.add('still');scrollTo(0,p.Y+p.bh/2-H/2);lift(held);e.offsetWidth;e.classList.remove('still')}
   e.classList.remove('held');DROP.forEach(v=>e.style.removeProperty(v));e.style.transform=`translate(${p.X}px,${p.Y}px)`;held=-1;luck=false;$('link').hidden=true;desk.classList.remove('up')}
 const next=d=>shown[(shown.indexOf(held)+d+shown.length)%shown.length];
-function pick(i){const was=held;put();if(was===i)return;held=i;li[i].classList.add('held');desk.classList.add('up');lift(i);acts()}
+function pick(i){const was=held;box.blur();put();if(was===i)return;held=i;li[i].classList.add('held');desk.classList.add('up');lift(i);acts()}
 ol.addEventListener('click',e=>{const l=e.target.closest('li');if(l)pick(li.indexOf(l))});
 $('dim').addEventListener('click',put);
-addEventListener('keydown',e=>{if(held<0)return;if(e.key=='Escape')put();const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){const n=next(d);pick(n);li[n].querySelector('button').focus({preventScroll:true})}});
+addEventListener('keydown',e=>{if(held<0){if(e.key=='Escape'&&!$('seek').hidden)seek(false);return}if(e.key=='Escape')put();const d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){const n=next(d);pick(n);li[n].querySelector('button').focus({preventScroll:true})}});
 // ---------- choose a star rating ----------
 const X0=14,CW=46,strip=$('pick'),counts={};all.forEach(b=>{const v=Math.floor(b.s);if(v)counts[v]=(counts[v]||0)+1});
 {const R=rng(505),out=torn(308,52,rng(91),1.3,1),inn=torn(308,52,rng(91),1.3,2.4);
@@ -384,11 +401,33 @@ const X0=14,CW=46,strip=$('pick'),counts={};all.forEach(b=>{const v=Math.floor(b
     `<button type="button" data-v="${v}" aria-pressed="false" aria-label="${span(v)}, ${counts[v]} book${counts[v]==1?'':'s'}" style="left:${X0+CW*(v-1)}px;width:${CW}px"></button>`).join('');
   strip.innerHTML=`<svg viewBox="0 0 308 52" aria-hidden="true"><path d="${out}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${out}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${out}" fill="#fff"/><path d="${inn}" fill="url(#cream)"/><path d="${out}" fill="url(#fibre)"/>${[0,1,2,3,4].map(star).join('')}${ink(line(['ALL'],256,33,14,R,{pen:1.8,max:40,slant:.06}),BLACK)}<path id="ring" d="M254 40.5Q272 37.5 294 39.6" stroke="${RED}" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>${spots}<button type="button" data-v="0" aria-pressed="true" aria-label="All books" style="left:${X0+CW*5}px;width:62px"></button>`}
 const paint=v=>strip.querySelectorAll('.s').forEach((e,k)=>e.setAttribute('class','s'+(v>k?' full':'')));
-function choose(v){put();chosen=v==chosen?0:v;
+function choose(v){put();if(!$('seek').hidden)seek(false,true);chosen=v==chosen?0:v;
   strip.classList.toggle('every',!chosen);strip.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==chosen));paint(chosen);
   scrollTo(0,0);shown=all.map((_,i)=>i).filter(vis);layout();$('say').textContent=chosen?`Showing ${shown.length} book${shown.length==1?'':'s'} with ${chosen==5?'5':`${chosen} or ${chosen}.5`} stars`:'Showing all books'}
 strip.addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.v)});
 if(matchMedia('(hover:hover)').matches){strip.addEventListener('mouseover',e=>{const b=e.target.closest('button');paint(b&&+b.dataset.v||chosen)});strip.addEventListener('mouseleave',()=>paint(chosen))}
+// ---------- search by title or author ----------
+const lens=(x,y,c)=>`<g transform="translate(${x} ${y}) scale(${c})" fill="none" stroke="${BLACK}" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 -7.5C6 -12.6 -3.4 -13.4 -8.2 -8C-12.6 -2.8 -11.4 5.6 -5.6 8.8C.4 12 8.2 9.2 10.6 3.4C12.2 -.8 11.6 -5.4 8 -9.2" stroke-width="2.5"/><path d="M7.6 7.4L17.4 17.8" stroke-width="4.2"/><path d="M-6 -2.6C-5.4 -5 -3.6 -6.4 -1.4 -6.8" stroke-width="1.4" opacity=".55"/></g>`;
+const paper=(w,sd)=>{const o=torn(w,52,rng(sd),1.3,1),n=torn(w,52,rng(sd),1.3,2.4);return `<path d="${o}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${o}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${o}" fill="#fff"/><path d="${n}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>`};
+const box=$('q');
+$('find').innerHTML=`<svg viewBox="0 0 54 52" aria-hidden="true">${paper(54,118)}${lens(24.5,23.5,.98)}</svg>`;
+box.insertAdjacentHTML('afterend',`<svg viewBox="0 0 366 52" aria-hidden="true">${paper(366,127)}${lens(26,24,.82)}<g id="typed"></g><path id="bar" d="M0 13L-1 38" stroke="${RED}" stroke-width="2" stroke-linecap="round"/><path d="M332 17.5L350 35M350.5 17L331.5 35.5" stroke="${BLACK}" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`);
+// what is typed is written out by hand; the real text box sits on top, unseen
+function write(){const v=box.value,hand=(t,o)=>line(words(t).filter(Boolean),52,34,15,rng(77),{pen:1.8,max:256,slant:.06,...o}),g=$('typed');
+  const end=box.selectionStart??v.length,head=v.slice(0,end);let x=52;
+  if(clean(head).trim()){g.innerHTML=ink(hand(head),BLACK);const b=g.getBBox();x=b.x+b.width+(/\s$/.test(head)?8:3)}
+  g.innerHTML=v?clean(v).trim()?ink(hand(v),BLACK):'':ink(hand('TITLE OR AUTHOR'),BLACK,.38);
+  $('bar').setAttribute('transform',`translate(${Math.min(x,316)} 0)`)}
+function search(){write();const was=query.join(' ');query=spaced(box.value).trim().split(' ').filter(Boolean);if(query.join(' ')==was)return;
+  put();scrollTo(0,0);shown=all.map((_,i)=>i).filter(vis);layout();const n=shown.length;$('none').hidden=!!n;
+  if(!n)desk.style.height='300px';
+  $('say').textContent=query.length?n?`${n} book${n==1?'':'s'} found`:'No books found':'Showing all books'}
+function seek(on,quiet){if(on){if(chosen)choose(0);strip.hidden=$('find').hidden=true;$('seek').hidden=false;box.value='';write();box.focus({preventScroll:true})}
+  else{box.value='';search();box.blur();$('seek').hidden=true;strip.hidden=$('find').hidden=page=='next';if(!quiet)$('find').focus({preventScroll:true})}}
+{const o=torn(260,110,rng(141),1.7,0),n=torn(260,110,rng(141),1.7,1.7),R=rng(52);$('none').innerHTML=`<svg viewBox="0 0 260 110" aria-hidden="true"><path d="${o}" transform="translate(2.4 4)" fill="#33270f" opacity=".36" filter="url(#s2)"/><path d="${o}" fill="#fff"/><path d="${n}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>${ink(line(['NO','BOOKS'],34,50,24,R,{pen:2.7,max:200,slant:.06})+line(['FOUND'],36,86,24,R,{pen:2.7,max:200,slant:.06}),BLACK)}</svg>`}
+$('find').addEventListener('click',()=>seek(true));$('shut').addEventListener('click',()=>seek(false));
+box.addEventListener('input',search);box.addEventListener('keydown',e=>{if(e.key=='Enter')box.blur()});
+document.addEventListener('selectionchange',()=>{if(document.activeElement==box)write()});
 // ---------- links, notes, votes and the What's Next page ----------
 let luck=false,last=-1;
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f']/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),slugs=all.map(b=>slug(b.t));
@@ -403,7 +442,7 @@ $('copy').addEventListener('click',async()=>{const u=SITE+'#'+slugs[held],i=$('l
   catch{i.value=u;i.hidden=false;i.focus();i.select()}});
 function lucky(){const good=all.map((_,i)=>i).filter(i=>all[i].s>=4&&i!=last);last=good[Math.random()*good.length|0];pick(last);luck=true;acts()}
 $('suggest').href=SUGGEST;$('lucky').addEventListener('click',lucky);$('again').addEventListener('click',lucky);
-function turn(p){page=p;const n=p=='next';strip.hidden=n;$('back').hidden=!n;choose(0);$('say').textContent=n?"What's next: choose a book to vote for it":''}
+function turn(p){page=p;const n=p=='next';$('back').hidden=!n;choose(0);strip.hidden=$('find').hidden=n;$('say').textContent=n?"What's next: choose a book to vote for it":''}
 function route(){const h=location.hash.slice(1),i=slugs.indexOf(h);turn(h=='whats-next'||i>=0&&all[i].next?'next':'books');if(i>=0)pick(i)}
 $('tonext').addEventListener('click',()=>{location.hash='whats-next'});
 $('back').addEventListener('click',()=>{if(location.hash=='#books')route();else location.hash='books'});
