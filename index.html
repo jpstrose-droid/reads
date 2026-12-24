@@ -462,7 +462,7 @@ label($('again'),'Pick again',3);
 {const o=torn(250,48,rng(93),1.3,1);$('back').innerHTML=`<svg viewBox="0 0 250 48" aria-hidden="true"><path d="${o}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${o}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${o}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>${ink(line(words('BACK TO ALL BOOKS'),20,29,13,rng(12),{pen:1.7,max:208,slant:.06}),BLACK)}<path d="M22 37.5Q115 34 212 36.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`}
 const voted=new Set(JSON.parse(recall('voted')||'[]'));
 function acts(){const b=all[held],w=$('write'),done=b.next&&voted.has(slugs[held]);w.disabled=done;label(w,b.next?done?'Voted':'Vote for this':'Leave a note',1);
-  label($('copy'),'Copy link',2);$('again').hidden=!luck;$('link').hidden=true;$('more').hidden=b.next||(notes[slugs[held]]||[]).length<=PER}
+  label($('copy'),'Copy link',2);$('again').hidden=!luck;$('link').hidden=true;$('more').hidden=b.next||(notes[slugs[held]]||[]).length<=PER;note(slugs[held])}
 label($('more'),'More notes',4);
 $('more').addEventListener('click',()=>{const n=notes[slugs[held]].length,at=(from3[held]||0)+PER;from3[held]=at>=n?0:at;dress(held);layout()});
 $('copy').addEventListener('click',async()=>{const u=SITE+'#'+slugs[held],i=$('link');
@@ -471,7 +471,7 @@ $('copy').addEventListener('click',async()=>{const u=SITE+'#'+slugs[held],i=$('l
 function lucky(){const good=all.map((_,i)=>i).filter(i=>all[i].s>=4&&i!=last);last=good[Math.random()*good.length|0];pick(last);luck=true;acts()}
 $('suggest').addEventListener('click',()=>ask('suggestion'));$('lucky').addEventListener('click',lucky);$('again').addEventListener('click',lucky);
 function turn(p){page=p;const n=p=='next';$('back').hidden=!n;choose(0);strip.hidden=$('find').hidden=n;$('say').textContent=n?"What's next: choose a book to vote for it":''}
-function route(){const h=location.hash.slice(1),i=slugs.indexOf(h);turn(h=='whats-next'||i>=0&&all[i].next?'next':'books');if(i>=0)pick(i)}
+function route(){const h=location.hash.slice(1),i=slugs.indexOf(h);turn(h=='whats-next'||i>=0&&all[i].next?'next':'books');if(page=='next')note('whats-next');if(i>=0)pick(i)}
 $('tonext').addEventListener('click',()=>{location.hash='whats-next'});
 $('back').addEventListener('click',()=>{if(location.hash=='#books')route();else location.hash='books'});
 addEventListener('hashchange',route);
@@ -507,6 +507,18 @@ form.addEventListener('submit',async e=>{e.preventDefault();const p=$('post');if
   if(!r?.ok){p.disabled=false;label(p,'Try again',5);$('oops').textContent=WHY[r?.why]||LOST;return}
   keep('name',f.name.value);if(note){from3[i]=0;card.close();show(r.board);$('say').textContent='Your note is up';return}
   $('oops').textContent='';label(p,'Thank you!',5);$('say').textContent='Your suggestion was sent';setTimeout(()=>card.close(),1100)});
+// ---------- visit counts ----------
+// Only a random number per browser is kept. Opening the site once with ?me leaves that browser out.
+if(/[?&]me\b/.test(location.search)){keep('mine','1');setTimeout(()=>alert('Visits from this browser won\u2019t be counted.'),600)}
+const quiet=recall('mine')=='1'||navigator.webdriver,opened=new Set(),told=new Set();let seenAt=+recall('seen')||0;
+function tell(books){if(quiet)return;let from='';try{from=new URL(document.referrer).hostname}catch{}
+  try{navigator.sendBeacon(LIVE,JSON.stringify({kind:'visit',visitor:me,books,device:matchMedia('(pointer:coarse)').matches?'phone':'computer',from:from==location.hostname?'':from}))}catch{}}
+function stamp(){seenAt=Date.now();keep('seen',seenAt)}
+// a return after half an hour is a new visit
+function arrive(){if(document.hidden)return;if(Date.now()-seenAt>18e5)tell([]);stamp()}
+function note(k){if(!told.has(k)){told.add(k);opened.add(k)}}
+function leave(){if(opened.size){tell([...opened]);opened.clear()}stamp()}
+setTimeout(arrive,2000);document.addEventListener('visibilitychange',()=>document.hidden?leave():arrive());addEventListener('pagehide',leave);
 refresh();setInterval(()=>{if(held<0)refresh()},45000);document.addEventListener('visibilitychange',refresh);
 // swipe between books on a touch screen, while one is picked up
 let from=null,drag=0,swiped=0;
