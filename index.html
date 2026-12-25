@@ -37,7 +37,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #head svg,#card .two svg{position:static;display:block;width:100%}#head{width:230px}
 #card p{margin:0}#on{font-weight:700}#fine{font-size:14px}#oops{color:#a01217;font-weight:700}#oops:empty{display:none}
 #card label{display:block;font-weight:700}
-#card label input,#card textarea{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:7px 9px;border:1.5px solid #1f1d22aa;border-radius:3px;background:#fffffff0;color:#1f1d22;font:400 17px/1.35 inherit;font-family:inherit;resize:none}
+/* iPhones zoom in on a text box whose letters are under 16px */
+#card label input,#card textarea{display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:7px 9px;border:1.5px solid #1f1d22aa;border-radius:3px;background:#fffffff0;color:#1f1d22;font-family:inherit;font-weight:400;font-size:17px;line-height:1.35;resize:none}
 #card label input:focus,#card textarea:focus{outline:2px solid #1b2a55;outline-offset:1px}
 .trap{position:absolute!important;left:-9999px;width:1px;height:1px}
 #card .two{display:flex;gap:10px;justify-content:center;margin-top:2px}
