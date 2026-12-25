@@ -619,8 +619,8 @@ function torn(w,h,R,amp,inset){ // ragged outline: big wander + small fibres
   const p=[],side=(x0,y0,x1,y1)=>{const n=Math.round(Math.hypot(x1-x0,y1-y0)/1.5),nx=(y1-y0),ny=-(x1-x0),l=Math.hypot(nx,ny),f=R()*9;for(let k=0;k<n;k++){const t=k/n,o=Math.sin(t*5+f)*amp*.9+Math.sin(t*17+f*2)*amp*.45+Math.sin(t*41+f)*amp*.2+(R()-.5)*amp*.75-inset;p.push([(x0+(x1-x0)*t+nx/l*o).toFixed(2),(y0+(y1-y0)*t+ny/l*o).toFixed(2)])}};
   side(0,3,w,0);side(w,0,w-3,h);side(w-3,h,2,h-4);side(2,h-4,0,3);return 'M'+p.join('L')+'Z'}
 function scrap(name){
-  const pair={now:['CURRENTLY','READING',13,1.75],next:['WHAT\'S','NEXT',17,2.1],tonext:['WHAT\'S','NEXT',17,2.1],lucky:['RANDOM','READ',15.5,1.95],suggest:['SUGGEST','A BOOK',13.2,1.75]}[name];
-  const W=100,H=78,sd={2026:42,now:77,next:31,tonext:31,lucky:64,suggest:87}[name]||+name||55,out=torn(W,H,rng(sd),1.7,0),inn=torn(W,H,rng(sd),1.7,1.7),R=rng(name=='2026'?8:name=='now'?23:sd+1);
+  const pair={won:['WHAT YOU','VOTED FOR',12.6,1.75],now:['CURRENTLY','READING',13,1.75],next:['WHAT\'S','NEXT',17,2.1],tonext:['WHAT\'S','NEXT',17,2.1],lucky:['RANDOM','READ',15.5,1.95],suggest:['SUGGEST','A BOOK',13.2,1.75]}[name];
+  const W=100,H=78,sd={2026:42,now:77,won:58,next:31,tonext:31,lucky:64,suggest:87}[name]||+name||55,out=torn(W,H,rng(sd),1.7,0),inn=torn(W,H,rng(sd),1.7,1.7),R=rng(name=='2026'?8:name=='now'?23:sd+1);
   const t=pair?line(words(pair[0]),10,34,pair[2],R,{pen:pair[3],max:80,slant:.06})+line(words(pair[1]),11,57,pair[2],R,{pen:pair[3],max:80,slant:.06}):+name?line([name],15,53,22,R,{pen:2.5,slant:.06}):line(['EARLIER'],10,48,16,R,{pen:2,max:80,slant:.06});
   const go=/tonext|lucky|suggest/.test(name)?`<path d="M12 65.5Q44 62 ${name=='tonext'?66:name=='lucky'?74:72} 64.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/>`:'';
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${out}" transform="translate(2.4 4)" fill="#33270f" opacity=".36" filter="url(#s2)"/><path d="${out}" transform="translate(.6 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${out}" fill="#ffffff"/><path d="${inn}" fill="url(#cream)"/><path d="${out}" fill="url(#fibre)"/><path d="M2 63Q40 60 97 64" stroke="#8a7a5a" stroke-opacity=".22" stroke-width=".7" fill="none"/><path d="M2 63.8Q40 60.8 97 64.8" stroke="#fff" stroke-opacity=".7" stroke-width=".7" fill="none"/>${ink(t,BLACK)}${go}</svg>`}
@@ -633,18 +633,20 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 const $=i=>document.getElementById(i),desk=$('desk'),ol=$('books');
 const all=[...reading.map(([n,t,a,d,p,k])=>({n,t,a,d,k,now:true})),...books.map(([n,t,a,s,d,p,r,k,ar])=>({n,t,a,s,d,r,k,ar})),...upnext.map(([n,t,a,,ar])=>({n,t,a,ar,k:n,next:true}))];
 const slug=t=>t.normalize('NFD').replace(/[\u0300-\u036f']/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),slugs=all.map(b=>slug(b.t));
-let notes={},votes={};
+let notes={},votes={};const GONE=5;
 const groups=[{name:'now',at:[]}];all.forEach((b,i)=>{b.g=b.now?'now':b.next?'next':b.d.slice(-4);let g=groups.find(g=>g.name==b.g);if(!g)groups.push(g={name:b.g,at:[]});g.at.push(i)});
+// books that got their five votes sit above the rest, in the order they got there
+const won={name:'won',at:[]},rest=groups.find(g=>g.name=='next')||{name:'next',at:[]};groups.splice(groups.indexOf(rest),0,won);let first5=[];
 // What's Next is in a random order that changes by itself every Sunday
 const now=new Date(),week=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5-3)/7),mix=all.map(b=>{const R=rng((week*7919+b.k*104729)%2147483647);R();R();return R()});
-groups.find(g=>g.name=='next')?.at.sort((x,y)=>mix[x]-mix[y]);
+rest.at.sort((x,y)=>mix[x]-mix[y]);
 const J=all.map(({k})=>{const R=rng(k*131+17);return{r:(R()-.5)*5,n:(R()-.5)*9,x:R()-.5,y:R()-.5,s:.95+R()*.05,nx:R(),ny:R(),t:-4+R()*6}});
 ol.innerHTML=all.map(({n,d,r,k,now},i)=>`<li style="--r:${J[i].r}deg;--n:${J[i].n}deg;--t:${J[i].t}deg"><div class="bk"><img src="covers/${String(n).padStart(2,'0')}.jpg" alt="" loading="lazy" decoding="async"></div><div class="tp"></div><div class="nt">${now?tornNote(d,k,true):d?sticky(d,r,k):''}</div><button type="button"></button></li>`).join('');
 // the parts that change while the page is open: votes, visitors' notes, and what a screen reader says
 const PER=3,from3={};
 function dress(i){const {t,a,s,d,r,k,now,next}=all[i],e=li[i],fr=notes[slugs[i]]||[],v=votes[slugs[i]]||0,said=v?v+(v==1?' vote':' votes'):'',stars=s==1?'1 star':s+' stars';
   e.querySelector('.tp').innerHTML=now?'':tape(next?words(said||'VOTE'):[String(s),s==1?'STAR':'STARS'],k);
-  e.lastChild.setAttribute('aria-label',(next?`Up for a vote: ${t} by ${a}. ${said||'No votes yet'}.`:now?`Currently reading: ${t} by ${a}. Started ${d}.`:`${t} by ${a}. ${stars}${d?`, read ${d}`:''}. ${r}`)+fr.map(([w,x])=>` Note from ${w}: ${x}`).join(''));
+  e.lastChild.setAttribute('aria-label',(next?`${v<GONE?'Up for a vote':'What you voted for'}: ${t} by ${a}. ${said||'No votes yet'}.`:now?`Currently reading: ${t} by ${a}. Started ${d}.`:`${t} by ${a}. ${stars}${d?`, read ${d}`:''}. ${r}`)+fr.map(([w,x])=>` Note from ${w}: ${x}`).join(''));
   e.querySelector('.fn')?.remove();if(!fr.length||next)return;
   // three notes fit on one sticky note, the newest first; the button turns to the next three
   const list=[...fr].reverse(),at=(from3[i]||0)%list.length,f=document.createElement('div');f.className='fn';f.style.setProperty('--f',J[i].r-3+'deg');f.innerHTML=friendNote(list.slice(at,at+PER),k);e.lastChild.before(f)}
@@ -654,7 +656,7 @@ const li=[...ol.children];li.forEach((_,i)=>dress(i));const scraps=[...$('titles
 const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/&/g,' and '),spaced=t=>plain(t).replace(/[^a-z0-9]+/g,' ');
 all.forEach(b=>{const t=b.t+' '+b.a;b.hay=` ${spaced(t)} ${plain(t).replace(/[^a-z0-9 ]+/g,'')}`});
 let query=[];
-const GONE=5,found=i=>query.every(w=>all[i].hay.includes(' '+w)),vis=i=>found(i)&&(page=='next'?!!all[i].next&&(votes[slugs[i]]||0)<GONE:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen));
+const found=i=>query.every(w=>all[i].hay.includes(' '+w)),vis=i=>found(i)&&(page=='next'?!!all[i].next:!all[i].next&&(!chosen||Math.floor(all[i].s)==chosen));
 const doors=[$('tonext'),$('lucky'),$('suggest')];doors.forEach(e=>e.innerHTML=scrap(e.id));
 const view=()=>({W:desk.clientWidth,H:document.documentElement.clientHeight});
 function layout(){
@@ -693,7 +695,7 @@ function lift(i,off=0){const {W,H:full}=view(),H=full-54,p=pos[i],e=li[i],wide=W
 function put(){land();if(held<0)return;const e=li[held],p=pos[held],{H}=view(),y=scrollY;
   // after moving to a book further down or up, bring its place into view before it goes back
   if(p.Y<y||p.Y+p.bh>y+H){e.classList.add('still');scrollTo(0,p.Y+p.bh/2-H/2);lift(held);e.offsetWidth;e.classList.remove('still')}
-  e.classList.remove('held');DROP.forEach(v=>e.style.removeProperty(v));e.style.transform=`translate(${p.X}px,${p.Y}px)`;held=-1;luck=false;$('link').hidden=true;desk.classList.remove('up');if(late){late=false;shown=groups.flatMap(g=>g.at).filter(vis);layout()}}
+  e.classList.remove('held');DROP.forEach(v=>e.style.removeProperty(v));e.style.transform=`translate(${p.X}px,${p.Y}px)`;held=-1;luck=false;$('link').hidden=true;desk.classList.remove('up');if(late){late=false;rank();shown=groups.flatMap(g=>g.at).filter(vis);layout()}}
 const next=d=>shown[(shown.indexOf(held)+d+shown.length)%shown.length];
 function pick(i){const was=held;box.blur();put();if(was===i)return;held=i;li[i].classList.add('held');desk.classList.add('up');lift(i);acts()}
 ol.addEventListener('click',e=>{const l=e.target.closest('li');if(l)pick(li.indexOf(l))});
@@ -746,7 +748,7 @@ const label=(e,t,i)=>{const R=rng(i*71+3),o=torn(128,44,rng(i+400),1.2,1.2);e.se
 label($('again'),'Pick again',3);
 {const o=torn(250,48,rng(93),1.3,1);$('back').innerHTML=`<svg viewBox="0 0 250 48" aria-hidden="true"><path d="${o}" transform="translate(1.5 3)" fill="#33270f" opacity=".4" filter="url(#s2)"/><path d="${o}" transform="translate(.5 1)" fill="#33270f" opacity=".42" filter="url(#s1)"/><path d="${o}" fill="url(#cream)"/><path d="${o}" fill="url(#fibre)"/>${ink(line(words('BACK TO ALL BOOKS'),20,29,13,rng(12),{pen:1.7,max:208,slant:.06}),BLACK)}<path d="M22 37.5Q115 34 212 36.4" stroke="${RED}" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`}
 const voted=new Set(JSON.parse(recall('voted')||'[]'));
-function acts(){const b=all[held],w=$('write'),done=b.next&&voted.has(slugs[held]);w.disabled=done;label(w,b.next?done?'Voted':'Vote for this':'Leave a note',1);
+function acts(){const b=all[held],w=$('write'),done=b.next&&voted.has(slugs[held]);w.disabled=done;w.hidden=won.at.includes(held);label(w,b.next?done?'Voted':'Vote for this':'Leave a note',1);
   label($('copy'),'Copy link',2);$('again').hidden=!luck;$('link').hidden=true;$('more').hidden=b.next||(notes[slugs[held]]||[]).length<=PER;note(slugs[held])}
 label($('more'),'More notes',4);
 $('more').addEventListener('click',()=>{const n=notes[slugs[held]].length,at=(from3[held]||0)+PER;from3[held]=at>=n?0:at;dress(held);layout()});
@@ -761,11 +763,14 @@ $('tonext').addEventListener('click',()=>{location.hash='whats-next'});
 $('back').addEventListener('click',()=>{if(location.hash=='#books')route();else location.hash='books'});
 addEventListener('hashchange',route);
 // ---------- live notes, votes and suggestions ----------
-function show(b){if(!b||!b.notes||!b.votes)return;const was=[notes,votes];notes=b.notes;votes=b.votes;let any=false;
+// five votes: up to the section of winners; the others by most votes, then this week's order
+function rank(){const n=i=>votes[slugs[i]]||0,at=i=>{const k=first5.indexOf(slugs[i]);return k<0?1e9:k},every=[...won.at,...rest.at];
+  won.at=every.filter(i=>n(i)>=GONE).sort((x,y)=>at(x)-at(y)||n(y)-n(x)||x-y);rest.at=every.filter(i=>n(i)<GONE).sort((x,y)=>n(y)-n(x)||mix[x]-mix[y])}
+function show(b){if(!b||!b.notes||!b.votes)return;const was=[notes,votes];first5=b.won||[];notes=b.notes;votes=b.votes;let any=false;
   slugs.forEach((k,i)=>{if(JSON.stringify([was[0][k],was[1][k]])!=JSON.stringify([notes[k],votes[k]])){any=true;dress(i)}});if(!any)return;
-  // most votes first; a book that reaches five leaves the page once it is put down
-  groups.find(g=>g.name=='next')?.at.sort((x,y)=>(votes[slugs[y]]||0)-(votes[slugs[x]]||0)||mix[x]-mix[y]);
-  if(held>=0&&!vis(held)){late=true;return}
+  // a book that reaches five moves up once it is put down
+  if(held>=0&&all[held].next&&(votes[slugs[held]]||0)>=GONE&&!won.at.includes(held)){late=true;return}
+  rank();
   shown=groups.flatMap(g=>g.at).filter(vis);layout();if(held>=0)acts()}
 let late=false;
 async function refresh(){if(document.hidden||$('card').open)return;try{const r=await fetch(LIVE);show(await r.json())}catch{}}
